@@ -460,6 +460,23 @@ sem gravar nada e sem enviar.
 
 ## 8. Regras visíveis: planos, termos e privacidade
 
+> **Nota: a branch `feat/enxugar-site` (ainda fora da `main`) reescreve
+> arquivos deste plano.**
+> - `src/lib/precos.ts` (novo): `MENSALIDADE = "R$ 70"`, o preço da vitrine
+>   usado pela landing e pela página de planos.
+> - `src/app/planos/page.tsx` foi reescrita no estilo da landing e ficou bem
+>   mais curta: um card de preço (R$ 70/mês, "primeira semana grátis",
+>   primeira mensalidade no mês seguinte à matrícula), uma lista de 6 itens
+>   "incluso" e uma faixa com três colunas curtas (Como começar; Pagamento:
+>   PIX / Cartão / Em mãos; Turmas vindas do banco). Nessa versão, as regras de
+>   atraso e desconto entram como **uma ou duas linhas** (por exemplo, na
+>   coluna Pagamento), e não como a seção longa descrita abaixo.
+> - A landing (`src/app/page.tsx`) agora diz "primeira semana grátis", e não
+>   mais "primeira aula grátis".
+>
+> **Antes de implementar:** conferir se `feat/enxugar-site` já foi mesclada na
+> `main`. Se não foi, perguntar ao usuário se o trabalho deve partir dela.
+
 - `src/app/planos/page.tsx`: nova seção **"Vencimento, atraso e desconto"**,
   montada a partir de `parametrosCobranca()` (servidor). Mostra: vence dia 10
   (ou o próximo dia útil); quem paga em dia ganha R$ X (ou X %) no mês
