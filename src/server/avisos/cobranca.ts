@@ -83,7 +83,7 @@ async function mensalidadesEmAberto(hoje: string): Promise<LinhaAberta[]> {
        AND u.ativo = true
        AND ap.id IS NOT NULL -- só alunos (como no painel financeiro)
        AND m.vencimento <= (${hoje}::date + 3)
-       AND m.vencimento >= (${hoje}::date - ${JANELA_ATRASO_DIAS})
+       AND m.vencimento >= (${hoje}::date - ${JANELA_ATRASO_DIAS}::int)
      ORDER BY m.aluno_id, m.vencimento`) as LinhaAberta[];
 }
 

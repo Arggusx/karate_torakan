@@ -57,7 +57,7 @@ export function AvisoMensalidade({
       ? `Mensalidade de ${mes} (${valor}) vence dia ${diaMes(situacao.vencimento)}`
       : situacao.estado === "vence_hoje"
         ? `Mensalidade de ${mes} (${valor}) vence hoje`
-        : `Mensalidade de ${mes} (${valor}) em aberto há ${situacao.dias} dia(s)`;
+        : `Mensalidade de ${mes} (${valor}) em aberto há ${situacao.dias} ${situacao.dias === 1 ? "dia" : "dias"}`;
 
   return (
     <div

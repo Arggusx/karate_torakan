@@ -296,7 +296,7 @@ export function FinanceiroPanel({
                       <StatusBadge status={situacaoDaLinha(linha, hoje)} />
                       {diasDeAtraso(linha, hoje) > 0 ? (
                         <span className="mt-0.5 block text-2xs text-subtle">
-                          há {diasDeAtraso(linha, hoje)} dia(s)
+                          há {diasDeAtraso(linha, hoje)} {diasDeAtraso(linha, hoje) === 1 ? "dia" : "dias"}
                         </span>
                       ) : null}
                     </TD>
@@ -359,7 +359,7 @@ export function FinanceiroPanel({
                     .toFixed(2)
                     .replace(".", ",")}
                   {diasDeAtraso(linha, hoje) > 0
-                    ? ` · há ${diasDeAtraso(linha, hoje)} dia(s)`
+                    ? ` · há ${diasDeAtraso(linha, hoje)} ${diasDeAtraso(linha, hoje) === 1 ? "dia" : "dias"}`
                     : ""}
                 </p>
                 <BotaoWhatsapp linha={linha} className="mt-2 w-full" />

@@ -103,7 +103,7 @@ export function textoAlertaEquipe(d: {
 }): TextoAviso {
   const mes = nomeDaCompetencia(d.competencia);
   return {
-    assunto: `${d.aluno}: mensalidade de ${mes} em aberto há 10 dias`,
+    assunto: `${d.aluno}: mensalidade de ${mes} em aberto desde ${diaMes(d.vencimento)}`,
     titulo: `${d.aluno}: mensalidade em aberto`,
     corpo:
       `Olá, ${d.professor}!\n\n${d.aluno} está com a mensalidade de ${mes} em aberto desde ${diaMes(d.vencimento)}` +
