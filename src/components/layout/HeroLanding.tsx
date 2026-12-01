@@ -51,7 +51,7 @@ export function HeroLanding() {
           </p>
         </div>
         <div className="mt-10 flex flex-wrap gap-3.5">
-          <a href="#onde-fica" className="landing-botao landing-botao-principal">
+          <a href="/comecar" className="landing-botao landing-botao-principal">
             Agendar a semana grátis
           </a>
           <a href="#turmas" className="landing-botao landing-botao-secundario">

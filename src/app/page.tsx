@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { noSite } from "@/lib/enderecos";
-import { MENSALIDADE } from "@/lib/precos";
+import { MENSALIDADE, partesDoPreco } from "@/lib/precos";
 import { EfeitosLanding } from "@/components/layout/EfeitosLanding";
 import { FooterLanding } from "@/components/layout/FooterLanding";
 import { HeaderLanding } from "@/components/layout/HeaderLanding";
@@ -178,7 +178,8 @@ export default function LandingPage() {
                 Mensalidade
               </p>
               <p className="mb-1 mt-3 whitespace-nowrap font-mincho text-[clamp(48px,4.4vw,64px)] font-extrabold leading-none">
-                {MENSALIDADE}
+                {partesDoPreco(MENSALIDADE).inteiro}
+                <span className="align-top text-[0.45em]">{partesDoPreco(MENSALIDADE).centavos}</span>
                 <span className="text-[22px]">/mês</span>
               </p>
               <ul className="mb-7 mt-6 list-disc pl-[18px] leading-[1.8]">
@@ -329,12 +330,12 @@ export default function LandingPage() {
               Infantil 18h30–19h30 · Avançado 19h30–21h
             </address>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href={MAPS_LINK} className="landing-botao landing-botao-principal">
+              <Link href="/comecar" className="landing-botao landing-botao-principal">
+                Agendar a semana grátis
+              </Link>
+              <a href={MAPS_LINK} className="landing-botao landing-botao-secundario">
                 Ver como chegar
               </a>
-              <Link href="/planos" className="landing-botao landing-botao-secundario">
-                Planos e matrícula
-              </Link>
             </div>
           </div>
           {/* O Google só é chamado depois do clique (LGPD). */}

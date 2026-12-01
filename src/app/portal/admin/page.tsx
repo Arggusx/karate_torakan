@@ -8,15 +8,17 @@ import { HeroPagina } from "@/components/layout/HeroPagina";
 import { NavPortal, type ItemNav } from "@/components/portal/NavPortal";
 import { ProfessoresPanel } from "@/components/portal/ProfessoresPanel";
 import { ProvasEquipePanel } from "@/components/portal/ProvasEquipePanel";
+import { SemanaGratisPanel } from "@/components/portal/SemanaGratisPanel";
 import { RodapePortal } from "@/components/portal/RodapePortal";
 import { TurmasPanel } from "@/components/portal/TurmasPanel";
 import { Badge } from "@/components/ui/Badge";
 
-type Aba = "turmas" | "alunos" | "provas" | "professores" | "conta";
+type Aba = "turmas" | "alunos" | "semana" | "provas" | "professores" | "conta";
 
 const ITENS: ItemNav<Aba>[] = [
   { value: "turmas", label: "Turmas", icone: "turmas" },
   { value: "alunos", label: "Alunos", icone: "alunos" },
+  { value: "semana", label: "Semana grátis", curto: "Pedidos", icone: "planos" },
   { value: "provas", label: "Provas", icone: "prova" },
   { value: "professores", label: "Professores", curto: "Equipe", icone: "professores" },
   { value: "conta", label: "Minha conta", curto: "Conta", icone: "perfil" },
@@ -62,6 +64,8 @@ function ConteudoAdmin() {
           <TurmasPanel />
         ) : aba === "alunos" ? (
           <AlunosPanel />
+        ) : aba === "semana" ? (
+          <SemanaGratisPanel />
         ) : aba === "provas" ? (
           <ProvasEquipePanel />
         ) : aba === "conta" ? (

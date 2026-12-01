@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { FooterLanding } from "@/components/layout/FooterLanding";
 import { HeaderLanding } from "@/components/layout/HeaderLanding";
-import { DIA_VENCIMENTO, MATRICULA, MENSALIDADE } from "@/lib/precos";
+import { DIA_VENCIMENTO, MATRICULA, MENSALIDADE, partesDoPreco } from "@/lib/precos";
 import { listarTurmas } from "@/server/usuarios";
 import "../landing.css";
 
 export const metadata: Metadata = {
   title: "Planos e matrícula",
   description:
-    "Mensalidade de R$ 70, vencimento todo dia 10 e sem fidelidade. Primeira semana de aulas grátis na Academia Tigre de Karatê.",
+    "Mensalidade de R$ 69,90, vencimento todo dia 10 e sem fidelidade. Primeira semana de aulas grátis na Academia Tigre de Karatê.",
   alternates: { canonical: "/planos" },
 };
 
@@ -34,7 +34,7 @@ const AVULSOS = [
 ];
 
 const PASSOS = [
-  { titulo: "Agende a semana grátis", texto: "Fale com a academia e escolha o dia." },
+  { titulo: "Agende a semana grátis", texto: "Peça pelo site e escolha o primeiro dia." },
   { titulo: "Treine uma semana", texto: "Três aulas na turma da sua idade." },
   {
     titulo: "Faça a matrícula",
@@ -93,7 +93,8 @@ export default async function PlanosPage() {
             </span>
             <p className="landing-rotulo tracking-[0.16em] !text-canvas/75">Mensalidade</p>
             <p className="mt-3 whitespace-nowrap font-mincho text-[clamp(56px,6vw,80px)] font-extrabold leading-none">
-              {MENSALIDADE}
+              {partesDoPreco(MENSALIDADE).inteiro}
+              <span className="align-top text-[0.45em]">{partesDoPreco(MENSALIDADE).centavos}</span>
               <span className="text-[24px]">/mês</span>
             </p>
             <p className="mt-4 text-sm leading-relaxed text-canvas/75">
@@ -101,7 +102,7 @@ export default async function PlanosPage() {
               vencem todo dia {DIA_VENCIMENTO}; a primeira, no dia{" "}
               {DIA_VENCIMENTO} do mês seguinte à matrícula.
             </p>
-            <a href="#comecar" className="landing-botao mt-7 bg-canvas text-fg hover:bg-elevated">
+            <a href="/comecar" className="landing-botao mt-7 bg-canvas text-fg hover:bg-elevated">
               Agendar a semana grátis
             </a>
           </article>

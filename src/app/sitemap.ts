@@ -14,6 +14,7 @@ type Entrada = MetadataRoute.Sitemap[number];
 const PAGINAS_SITE: (Omit<Entrada, "url"> & { caminho: string })[] = [
   { caminho: "/", changeFrequency: "monthly", priority: 1 },
   { caminho: "/planos", changeFrequency: "monthly", priority: 0.8 },
+  { caminho: "/comecar", changeFrequency: "monthly", priority: 0.8 },
   { caminho: "/privacidade", changeFrequency: "yearly", priority: 0.2 },
   { caminho: "/termos", changeFrequency: "yearly", priority: 0.2 },
 ];

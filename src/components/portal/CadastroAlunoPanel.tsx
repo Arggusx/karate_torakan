@@ -18,13 +18,31 @@ import {
 
 const GRADUACOES = getGraduacoes();
 
-export function CadastroAlunoPanel() {
+/** Dados para começar o cadastro já preenchido (ex.: um pedido de semana grátis). */
+export interface CadastroInicial {
+  nome?: string;
+  nascimento?: string;
+  turmaId?: string;
+  telefone?: string;
+  email?: string;
+  responsavelNome?: string;
+  responsavelParentesco?: string;
+}
+
+export function CadastroAlunoPanel({
+  inicial,
+  onCadastrado,
+}: {
+  inicial?: CadastroInicial;
+  /** Chamado depois que o aluno é criado com sucesso. */
+  onCadastrado?: () => void;
+} = {}) {
   const { turmas, criarAluno } = useAcademia();
-  const [nome, setNome] = useState("");
+  const [nome, setNome] = useState(inicial?.nome ?? "");
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
-  const [nascimento, setNascimento] = useState("");
-  const [turmaId, setTurmaId] = useState(turmas[0]?.id ?? "");
+  const [nascimento, setNascimento] = useState(inicial?.nascimento ?? "");
+  const [turmaId, setTurmaId] = useState(inicial?.turmaId ?? turmas[0]?.id ?? "");
   const [faixaId, setFaixaId] = useState(GRADUACOES[0]?.id ?? "");
   const [statusUsuario, setStatusUsuario] = useState<StatusUsuario>("vazio");
   const [erro, setErro] = useState<string | null>(null);
@@ -37,10 +55,10 @@ export function CadastroAlunoPanel() {
   // infantil, e o servidor decide de verdade pela data gravada.
   const menor = idadeCalculada === null || idadeCalculada < 18;
 
-  const [telefone, setTelefone] = useState("");
-  const [email, setEmail] = useState("");
-  const [respNome, setRespNome] = useState("");
-  const [respParentesco, setRespParentesco] = useState("");
+  const [telefone, setTelefone] = useState(inicial?.telefone ?? "");
+  const [email, setEmail] = useState(inicial?.email ?? "");
+  const [respNome, setRespNome] = useState(inicial?.responsavelNome ?? "");
+  const [respParentesco, setRespParentesco] = useState(inicial?.responsavelParentesco ?? "");
 
   async function cadastrar(event: React.FormEvent) {
     event.preventDefault();
@@ -85,6 +103,7 @@ export function CadastroAlunoPanel() {
     }
 
     setConfirmado(`${formatarNome(nome)}|${normalizarUsuario(usuario)}`);
+    onCadastrado?.();
     setNome("");
     setUsuario("");
     setSenha("");
