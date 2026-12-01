@@ -35,7 +35,7 @@ export async function GET() {
       },
     });
   } catch (erro) {
-    // Migração 014 ainda não rodou: a tela esconde o bloco.
+    // Migração 015 ainda não rodou: a tela esconde o bloco.
     if (erro instanceof Error && /does not exist/i.test(erro.message)) {
       return NextResponse.json({ disponivel: false });
     }

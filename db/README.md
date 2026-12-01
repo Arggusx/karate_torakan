@@ -67,7 +67,7 @@ O mínimo de aulas vem de `aulasExigidas()`: meses exigidos × 4,345 semanas ×
 sem o denominador não há como calcular frequência. Uma linha em `aulas` por
 turma e data, garantida pelo índice único `aulas_turma_data_idx`.
 
-## 014 — Avisos de mensalidade (piloto)
+## 015 — Avisos de mensalidade (piloto)
 
 - `users.conta_teste`: conta de teste. Recebe mensalidade e aceita baixa, mas
   fica fora dos totais do financeiro (`/api/financeiro/overview` e painel).

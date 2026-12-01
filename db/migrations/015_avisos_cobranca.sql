@@ -1,5 +1,5 @@
 -- =============================================================================
--- 014 — Avisos de mensalidade (piloto), conta de teste e Web Push.
+-- 015 — Avisos de mensalidade (piloto), conta de teste e Web Push.
 --
 -- O que entra:
 --  - users.conta_teste: conta usada só para testar. Fica FORA dos totais do

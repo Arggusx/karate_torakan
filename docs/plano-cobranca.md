@@ -38,7 +38,7 @@ pronto, mas desligado.
 ### O que foi feito (arquivos)
 | Peça | Onde |
 |---|---|
-| Migração | `db/migrations/014_avisos_cobranca.sql`: `conta_teste`, `avisos_piloto`, `aceita_email_lembretes`, tabelas `avisos_cobranca` e `push_inscricoes` |
+| Migração | `db/migrations/015_avisos_cobranca.sql`: `conta_teste`, `avisos_piloto`, `aceita_email_lembretes`, tabelas `avisos_cobranca` e `push_inscricoes` |
 | Regras e envio | `src/server/avisos/{config,canais,cobranca}.ts` |
 | Textos (todos os canais) | `src/lib/avisos/textos.ts` (sem multa/juros) |
 | Datas no fuso de Alagoas | `src/lib/datas.ts` |
@@ -69,14 +69,14 @@ pronto, mas desligado.
 - Checagem de tipos (`tsc --noEmit`) e `next build`: ok.
 - Regras puras (janelas, fuso, textos, wa.me): 5 casos ok.
 - No banco de desenvolvimento (Neon `br-shiny-mountain-acint45t`): migração
-  014 aplicada; consulta do cron e do painel; trava contra repetição
+  015 aplicada; consulta do cron e do painel; trava contra repetição
   (reserva, bloqueio, nova tentativa depois de falha, limite de 3).
 - **Não testado ainda:** o app rodando contra o banco de desenvolvimento
   (tela, push real, envio pelo Resend), porque a conexão local ao banco foi
   bloqueada pela política de permissões desta sessão.
 
 ### O que configurar (produção)
-1. Rodar `db/migrations/014_avisos_cobranca.sql` no banco de produção.
+1. Rodar `db/migrations/015_avisos_cobranca.sql` no banco de produção.
 2. Vercel → Environment Variables (Production):
    `AVISOS_MODO=piloto`, `AVISOS_EMAIL_FROM="Torakan Dojo <avisos@torakandojo.com>"`,
    `AVISOS_EMAIL_REPLY_TO=<e-mail de contato>`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`,
@@ -188,7 +188,7 @@ devolve o mês seguinte. O cálculo de atraso precisa da data local.
 ## 2. Banco: migração de encargos (número a definir)
 
 > O número 011 foi usado pelo contato do responsável e o piloto ficou com a
-> 014 (que já criou `avisos_cobranca` e `push_inscricoes`). Os campos de
+> 015 (que já criou `avisos_cobranca` e `push_inscricoes`). Os campos de
 > multa, juros e desconto entram numa migração futura, quando o advogado responder.
 
 Aditiva e idempotente, no mesmo estilo das anteriores. **Aplicar primeiro num

@@ -332,7 +332,7 @@ export function MinhaConta({
           {contato?.disponivel ? <ContatoConta contato={contato} onSalvo={setContato} /> : null}
 
           {/* Lembretes por e-mail e notificações do navegador. Some se a
-              migração 014 ainda não rodou no banco. */}
+              migração 015 ainda não rodou no banco. */}
           <AvisosConta />
 
           {/* Conta Google — só aparece quando o login com Google está ligado

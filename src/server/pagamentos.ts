@@ -387,7 +387,7 @@ export interface LinhaSituacaoFinanceira {
   /** Vencimento e valor da mensalidade em aberto mais antiga. */
   vencimento_mais_antigo: string | null;
   valor_mais_antigo_centavos: number | null;
-  /** Migração 014: conta de teste (fora dos totais) e piloto dos avisos. */
+  /** Migração 015: conta de teste (fora dos totais) e piloto dos avisos. */
   conta_teste: boolean;
   avisos_piloto: boolean;
   /** Contato para o botão "Avisar no WhatsApp": só com aceite registrado. */
@@ -449,7 +449,7 @@ export async function listarSituacaoFinanceira(): Promise<LinhaSituacaoFinanceir
       };
     });
   } catch (erro) {
-    // Migração 014 (ou 011) ainda não rodou: devolve o panorama básico.
+    // Migração 015 (ou 011) ainda não rodou: devolve o panorama básico.
     if (!(erro instanceof Error && /column .* does not exist/i.test(erro.message))) throw erro;
     const linhas = await sql`
       SELECT u.id            AS aluno_id,
