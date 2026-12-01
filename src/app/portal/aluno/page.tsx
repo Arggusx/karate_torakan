@@ -4,6 +4,7 @@ import { IconeFaixa } from "@/components/ui/IconeFaixa";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnaliseCurricular } from "@/components/portal/AnaliseCurricular";
+import { AvisoMensalidade } from "@/components/portal/AvisoMensalidade";
 import { CheckoutModal } from "@/components/portal/CheckoutModal";
 import { GuardaPortal } from "@/components/portal/GuardaPortal";
 import { HeroPagina } from "@/components/layout/HeroPagina";
@@ -60,6 +61,10 @@ function ConteudoAluno() {
     if (pedida && ITENS.some((item) => item.value === pedida)) setAba(pedida as Aba);
   }, []);
   const [checkoutAberto, setCheckoutAberto] = useState(false);
+  // Mês escolhido no aviso de mensalidade (undefined = mês atual).
+  const [competenciaCheckout, setCompetenciaCheckout] = useState<string | undefined>();
+  // Muda depois de um pagamento, para o aviso recarregar e sumir.
+  const [versaoAviso, setVersaoAviso] = useState(0);
 
   const aluno = alunos.find((item) => item.id === sessao?.id);
 
@@ -96,13 +101,23 @@ function ConteudoAluno() {
       />
 
       <div className="section space-y-4 py-6">
+        <AvisoMensalidade
+          atualizar={versaoAviso}
+          onPagar={(competencia) => {
+            setCompetenciaCheckout(competencia);
+            setCheckoutAberto(true);
+          }}
+        />
         {aba === "painel" ? (
           <PainelAluno
             aluno={aluno}
             turma={turma}
             programa={programa}
             mensalidadeCentavos={mensalidadeCentavos}
-            onCheckout={() => setCheckoutAberto(true)}
+            onCheckout={() => {
+              setCompetenciaCheckout(undefined);
+              setCheckoutAberto(true);
+            }}
           />
         ) : aba === "provas" ? (
           <ProvaPanel />
@@ -115,9 +130,14 @@ function ConteudoAluno() {
 
       <CheckoutModal
         aberto={checkoutAberto}
-        onClose={() => setCheckoutAberto(false)}
+        onClose={() => {
+          setCheckoutAberto(false);
+          setVersaoAviso((v) => v + 1);
+        }}
         usuario={aluno.usuario}
         valorCentavos={mensalidadeCentavos}
+        competencia={competenciaCheckout}
+        onPago={() => setVersaoAviso((v) => v + 1)}
       />
     </NavPortal>
   );

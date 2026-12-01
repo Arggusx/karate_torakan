@@ -9,6 +9,9 @@ const emDesenvolvimento = process.env.NODE_ENV !== "production";
  *  - google.com / maps.google.com — mapa da academia, depois do clique.
  * Stripe e Mercado Pago não entram: o pagamento abre na página deles, e o QR
  * do PIX chega como imagem em base64.
+ * Avisos de mensalidade também não pedem domínio novo: o service worker
+ * (/sw.js) é do próprio site, a inscrição de push fala com o serviço do
+ * navegador por fora da página, e Resend/Meta são chamados só pelo servidor.
  *
  * 'unsafe-inline' em script-src é exigência do Next sem nonce (os scripts de
  * hidratação vêm embutidos no HTML). Só em desenvolvimento: 'unsafe-eval',

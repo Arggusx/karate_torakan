@@ -56,12 +56,15 @@ export function CheckoutModal({
   onClose,
   usuario,
   valorCentavos,
+  competencia,
   onPago,
 }: {
   aberto: boolean;
   onClose: () => void;
   usuario: string;
   valorCentavos: number;
+  /** Mês a pagar (AAAA-MM-01). Sem ele, o servidor cobra o mês atual. */
+  competencia?: string;
   onPago?: () => void;
 }) {
   const toast = useToast();
@@ -91,7 +94,7 @@ export function CheckoutModal({
       const resposta = await fetch("/api/payments/mercadopago/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usuario }),
+        body: JSON.stringify({ usuario, competencia }),
       });
       const dados = await resposta.json();
 
@@ -123,7 +126,7 @@ export function CheckoutModal({
       const resposta = await fetch("/api/payments/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usuario }),
+        body: JSON.stringify({ usuario, competencia }),
       });
       const dados = await resposta.json();
 

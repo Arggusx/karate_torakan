@@ -11,6 +11,9 @@ import { Paginacao } from "@/components/ui/Paginacao";
 import { SkeletonTable } from "@/components/ui/Skeleton";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/Table";
 import { useToast } from "@/components/ui/Toast";
+import { diasEntre, hojeNaAcademia } from "@/lib/datas";
+import { noPortal } from "@/lib/enderecos";
+import { linkWhatsapp, textoWhatsappManual } from "@/lib/avisos/textos";
 
 const POR_PAGINA = 10;
 
@@ -37,6 +40,53 @@ interface LinhaSituacao {
   em_aberto: number;
   total_aberto_centavos: number;
   competencia_mais_antiga: string | null;
+  vencimento_mais_antigo: string | null;
+  valor_mais_antigo_centavos: number | null;
+  conta_teste: boolean;
+  avisos_piloto: boolean;
+  whatsapp: { telefone: string; saudacao: string; aluno: string | null } | null;
+}
+
+/** Dias desde o vencimento mais antigo em aberto (0 se nada venceu). */
+function diasDeAtraso(linha: LinhaSituacao, hoje: string): number {
+  if (linha.em_aberto === 0 || !linha.vencimento_mais_antigo) return 0;
+  return Math.max(0, diasEntre(linha.vencimento_mais_antigo, hoje));
+}
+
+function situacaoDaLinha(linha: LinhaSituacao, hoje: string) {
+  if (linha.em_aberto === 0) return "ativo" as const;
+  return diasDeAtraso(linha, hoje) > 0 ? ("atrasado" as const) : ("pendente" as const);
+}
+
+/** Link absoluto do portal, para o texto do WhatsApp. */
+function linkDoPortal(): string {
+  const url = noPortal("/portal/aluno");
+  return url.startsWith("/") && typeof window !== "undefined" ? `${window.location.origin}${url}` : url;
+}
+
+/** Botão "Avisar no WhatsApp": abre o WhatsApp do próprio professor com o texto pronto. */
+function BotaoWhatsapp({ linha, className }: { linha: LinhaSituacao; className?: string }) {
+  if (!linha.whatsapp || linha.em_aberto === 0 || !linha.competencia_mais_antiga) return null;
+  const texto = textoWhatsappManual({
+    saudacao: linha.whatsapp.saudacao,
+    aluno: linha.whatsapp.aluno,
+    competencia: linha.competencia_mais_antiga,
+    vencimento: linha.vencimento_mais_antigo ?? linha.competencia_mais_antiga,
+    valorCentavos: linha.valor_mais_antigo_centavos ?? linha.total_aberto_centavos,
+    mesesEmAberto: linha.em_aberto,
+    linkPortal: linkDoPortal(),
+  });
+  return (
+    <a
+      href={linkWhatsapp(linha.whatsapp.telefone, texto)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center justify-center rounded-md border border-line px-2.5 py-1 text-2xs font-medium text-fg hover:bg-elevated ${className ?? ""}`}
+      title="Abre o WhatsApp deste aparelho com a mensagem pronta"
+    >
+      Avisar no WhatsApp
+    </a>
+  );
 }
 
 interface Cobranca {
@@ -72,7 +122,10 @@ export function FinanceiroPanel({
   // A visão financeira vem da própria API; faixa e turma vêm do estado da
   // academia. Cruzar os dois pelo id é o que permite filtrar por dia de aula
   // aqui também, e mostrar a mesma informação geral das duas telas.
-  const { alunos, turmas } = useAcademia();
+  const { alunos, turmas, sessao } = useAcademia();
+  const ehAdmin = sessao?.perfil === "admin";
+  const hoje = hojeNaAcademia();
+  const [soAtrasados, setSoAtrasados] = useState(false);
 
   const [linhas, setLinhas] = useState<LinhaSituacao[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -129,21 +182,27 @@ export function FinanceiroPanel({
         !alvo ||
         paraBusca(linha.nome).includes(alvo) ||
         paraBusca(linha.usuario ?? "").includes(alvo);
-      return naTurma && noDia && combina;
+      const atraso = !soAtrasados || diasDeAtraso(linha, hoje) > 0;
+      return naTurma && noDia && combina && atraso;
     });
-  }, [linhas, busca, turmaFiltro, diaFiltro, porId, turmaPorId]);
+  }, [linhas, busca, turmaFiltro, diaFiltro, porId, turmaPorId, soAtrasados, hoje]);
 
-  useEffect(() => setPagina(1), [busca, turmaFiltro, diaFiltro]);
+  useEffect(() => setPagina(1), [busca, turmaFiltro, diaFiltro, soAtrasados]);
 
   const visiveis = filtradas.slice(
     (pagina - 1) * POR_PAGINA,
     pagina * POR_PAGINA,
   );
 
-  const totalAberto = filtradas.reduce(
+  // Contas de teste aparecem (para dar baixa nelas), mas não entram nos totais.
+  const reais = filtradas.filter((linha) => !linha.conta_teste);
+  const totalAberto = reais.reduce(
     (soma, linha) => soma + linha.total_aberto_centavos,
     0,
   );
+  const atrasados = (linhas ?? []).filter(
+    (linha) => !linha.conta_teste && diasDeAtraso(linha, hoje) > 0,
+  ).length;
 
   if (linhas === null) return <SkeletonTable rows={6} />;
 
@@ -155,9 +214,18 @@ export function FinanceiroPanel({
           pessoal do professor ou pelo portal. Use “Mensalidades” para dar baixa
           no que foi recebido fora do sistema.
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1.5 text-2xs text-fg">
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5 accent-[rgb(var(--accent))]"
+              checked={soAtrasados}
+              onChange={(e) => setSoAtrasados(e.target.checked)}
+            />
+            Só em atraso{atrasados > 0 ? ` (${atrasados})` : ""}
+          </label>
           <span className="text-2xs tabular-nums text-subtle">
-            {filtradas.filter((l) => l.em_aberto > 0).length} com pendência ·
+            {reais.filter((l) => l.em_aberto > 0).length} com pendência ·
             R$ {(totalAberto / 100).toFixed(2).replace(".", ",")} em aberto
           </span>
           <Button size="sm" variant="secondary" onClick={carregar}>
@@ -208,6 +276,7 @@ export function FinanceiroPanel({
                       <span className="block font-mono text-2xs text-subtle">
                         {linha.usuario}
                       </span>
+                      <MarcasDaConta linha={linha} />
                     </TD>
                     <TD>
                       {turma ? (
@@ -224,11 +293,12 @@ export function FinanceiroPanel({
                       )}
                     </TD>
                     <TD>
-                      <StatusBadge
-                        status={
-                          linha.em_aberto === 0 ? "ativo" : "pendente"
-                        }
-                      />
+                      <StatusBadge status={situacaoDaLinha(linha, hoje)} />
+                      {diasDeAtraso(linha, hoje) > 0 ? (
+                        <span className="mt-0.5 block text-2xs text-subtle">
+                          há {diasDeAtraso(linha, hoje)} dia(s)
+                        </span>
+                      ) : null}
                     </TD>
                     <TD className="text-right tabular-nums">
                       {linha.em_aberto}
@@ -240,13 +310,16 @@ export function FinanceiroPanel({
                         .replace(".", ",")}
                     </TD>
                     <TD>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => setAlunoAberto(linha)}
-                      >
-                        Mensalidades
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setAlunoAberto(linha)}
+                        >
+                          Mensalidades
+                        </Button>
+                        <BotaoWhatsapp linha={linha} />
+                      </div>
                     </TD>
                   </TR>
                   );
@@ -270,10 +343,9 @@ export function FinanceiroPanel({
                     <p className="font-mono text-2xs text-subtle">
                       {linha.usuario}
                     </p>
+                    <MarcasDaConta linha={linha} />
                   </div>
-                  <StatusBadge
-                    status={linha.em_aberto === 0 ? "ativo" : "pendente"}
-                  />
+                  <StatusBadge status={situacaoDaLinha(linha, hoje)} />
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {turma ? <Badge>{turma.nome}</Badge> : null}
@@ -286,7 +358,11 @@ export function FinanceiroPanel({
                   {(linha.total_aberto_centavos / 100)
                     .toFixed(2)
                     .replace(".", ",")}
+                  {diasDeAtraso(linha, hoje) > 0
+                    ? ` · há ${diasDeAtraso(linha, hoje)} dia(s)`
+                    : ""}
                 </p>
+                <BotaoWhatsapp linha={linha} className="mt-2 w-full" />
                 <Button
                   size="sm"
                   variant="secondary"
@@ -313,6 +389,7 @@ export function FinanceiroPanel({
       {alunoAberto ? (
         <MensalidadesDoAluno
           aluno={alunoAberto}
+          ehAdmin={ehAdmin}
           onClose={() => setAlunoAberto(null)}
           onMudou={() => {
             carregar();
@@ -327,14 +404,35 @@ export function FinanceiroPanel({
 /** Lista de mensalidades do aluno com baixa e estorno. */
 function MensalidadesDoAluno({
   aluno,
+  ehAdmin,
   onClose,
   onMudou,
 }: {
   aluno: LinhaSituacao;
+  ehAdmin: boolean;
   onClose: () => void;
   onMudou: () => void;
 }) {
   const toast = useToast();
+  const [marcas, setMarcas] = useState({
+    avisosPiloto: aluno.avisos_piloto,
+    contaTeste: aluno.conta_teste,
+  });
+
+  async function mudarMarca(campo: "avisosPiloto" | "contaTeste", valor: boolean) {
+    const resposta = await fetch(`/api/academia/usuarios/${aluno.aluno_id}/avisos`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [campo]: valor }),
+    });
+    const dados = await resposta.json();
+    if (!resposta.ok) {
+      toast(dados.erro ?? "Não foi possível salvar.", "erro");
+      return;
+    }
+    setMarcas({ avisosPiloto: dados.avisos_piloto, contaTeste: dados.conta_teste });
+    onMudou();
+  }
   const [cobrancas, setCobrancas] = useState<Cobranca[] | null>(null);
   const [baixando, setBaixando] = useState<Cobranca | null>(null);
   const [forma, setForma] = useState(FORMAS[0].valor);
@@ -478,6 +576,40 @@ function MensalidadesDoAluno({
         </ul>
       )}
 
+      {ehAdmin ? (
+        <div className="mt-4 space-y-2 rounded-md border border-line p-3">
+          <p className="text-xs font-medium text-fg">Avisos e testes (só admin)</p>
+          <label className="flex items-start gap-2 text-xs text-fg">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]"
+              checked={marcas.avisosPiloto}
+              onChange={(e) => mudarMarca("avisosPiloto", e.target.checked)}
+            />
+            <span>
+              No piloto dos avisos de mensalidade
+              <span className="block text-2xs text-subtle">
+                Com o modo piloto ligado, só quem está marcado recebe e-mail, push e o aviso no portal.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-xs text-fg">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]"
+              checked={marcas.contaTeste}
+              onChange={(e) => mudarMarca("contaTeste", e.target.checked)}
+            />
+            <span>
+              Conta de teste
+              <span className="block text-2xs text-subtle">
+                Continua com mensalidade e baixa, mas fica fora dos totais do financeiro.
+              </span>
+            </span>
+          </label>
+        </div>
+      ) : null}
+
       {baixando ? (
         <div className="mt-4 space-y-3 rounded-md border border-line bg-canvas p-3">
           <p className="text-xs font-medium text-fg">
@@ -539,6 +671,17 @@ function MensalidadesDoAluno({
         </div>
       ) : null}
     </Modal>
+  );
+}
+
+/** Marcas "Teste" e "Piloto" ao lado do nome. */
+function MarcasDaConta({ linha }: { linha: LinhaSituacao }) {
+  if (!linha.conta_teste && !linha.avisos_piloto) return null;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {linha.conta_teste ? <Badge tone="warn">Teste · fora dos totais</Badge> : null}
+      {linha.avisos_piloto ? <Badge tone="accent">Piloto de avisos</Badge> : null}
+    </span>
   );
 }
 

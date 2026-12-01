@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AvatarPerfil } from "@/components/portal/AvatarPerfil";
+import { AvisosConta } from "@/components/portal/AvisosConta";
 import { ContatoConta, type ContatoDaConta } from "@/components/portal/ContatoConta";
 import { BotaoGoogle } from "@/components/ui/BotaoGoogle";
 import { CampoSenha } from "@/components/ui/CampoSenha";
@@ -329,6 +330,10 @@ export function MinhaConta({
           {/* Contato, responsável (menores) e aceite de WhatsApp. Some se a
               migração 011 ainda não rodou no banco. */}
           {contato?.disponivel ? <ContatoConta contato={contato} onSalvo={setContato} /> : null}
+
+          {/* Lembretes por e-mail e notificações do navegador. Some se a
+              migração 014 ainda não rodou no banco. */}
+          <AvisosConta />
 
           {/* Conta Google — só aparece quando o login com Google está ligado
               (chaves GOOGLE_* configuradas). Desligado, some por inteiro. */}

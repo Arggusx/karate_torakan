@@ -1,5 +1,6 @@
 import "server-only";
 import { competenciaDoMes, sql } from "@/lib/db";
+import { ehMenorDeIdade } from "@/server/contato";
 
 /**
  * Camada de acesso às cobranças. Todo SQL do sistema financeiro passa por
@@ -375,35 +376,107 @@ export async function listarCobrancasDoAluno(
   return linhas as Cobranca[];
 }
 
+export interface LinhaSituacaoFinanceira {
+  aluno_id: number;
+  nome: string;
+  usuario: string | null;
+  financial_status: StatusFinanceiro;
+  em_aberto: number;
+  total_aberto_centavos: number;
+  competencia_mais_antiga: string | null;
+  /** Vencimento e valor da mensalidade em aberto mais antiga. */
+  vencimento_mais_antigo: string | null;
+  valor_mais_antigo_centavos: number | null;
+  /** Migração 014: conta de teste (fora dos totais) e piloto dos avisos. */
+  conta_teste: boolean;
+  avisos_piloto: boolean;
+  /** Contato para o botão "Avisar no WhatsApp": só com aceite registrado. */
+  whatsapp: { telefone: string; saudacao: string; aluno: string | null } | null;
+}
+
 /** Panorama financeiro para as telas de professor e admin. */
-export async function listarSituacaoFinanceira(): Promise<
-  {
-    aluno_id: number;
-    nome: string;
-    usuario: string | null;
-    financial_status: StatusFinanceiro;
-    em_aberto: number;
-    total_aberto_centavos: number;
-    competencia_mais_antiga: string | null;
-  }[]
-> {
-  const linhas = await sql`
-    SELECT u.id            AS aluno_id,
-           u.nome,
-           u.usuario,
-           u.financial_status,
-           count(m.id) FILTER (WHERE m.status IN ('pending', 'aberta'))::int AS em_aberto,
-           COALESCE(sum(m.valor_centavos) FILTER (WHERE m.status IN ('pending', 'aberta')), 0)::int
-             AS total_aberto_centavos,
-           min(m.competencia) FILTER (WHERE m.status IN ('pending', 'aberta'))
-             AS competencia_mais_antiga
-      FROM users u
-      LEFT JOIN mensalidades m ON m.aluno_id = u.id
-     WHERE u.ativo = true
-       AND EXISTS (SELECT 1 FROM alunos_perfil ap WHERE ap.user_id = u.id)
-     GROUP BY u.id, u.nome, u.usuario, u.financial_status
-     ORDER BY em_aberto DESC, u.nome`;
-  return linhas as never;
+export async function listarSituacaoFinanceira(): Promise<LinhaSituacaoFinanceira[]> {
+  try {
+    const linhas = await sql`
+      SELECT u.id            AS aluno_id,
+             u.nome,
+             u.usuario,
+             u.financial_status,
+             u.conta_teste,
+             u.avisos_piloto,
+             u.telefone, u.aceita_whatsapp, u.responsavel_nome, u.responsavel_telefone,
+             u.data_nascimento::text AS data_nascimento, u.idade,
+             count(m.id) FILTER (WHERE m.status IN ('pending', 'aberta'))::int AS em_aberto,
+             COALESCE(sum(m.valor_centavos) FILTER (WHERE m.status IN ('pending', 'aberta')), 0)::int
+               AS total_aberto_centavos,
+             min(m.competencia) FILTER (WHERE m.status IN ('pending', 'aberta'))
+               AS competencia_mais_antiga,
+             (array_agg(m.vencimento::text ORDER BY m.vencimento)
+                FILTER (WHERE m.status IN ('pending', 'aberta')))[1] AS vencimento_mais_antigo,
+             (array_agg(m.valor_centavos ORDER BY m.vencimento)
+                FILTER (WHERE m.status IN ('pending', 'aberta')))[1] AS valor_mais_antigo_centavos
+        FROM users u
+        LEFT JOIN mensalidades m ON m.aluno_id = u.id
+       WHERE u.ativo = true
+         AND EXISTS (SELECT 1 FROM alunos_perfil ap WHERE ap.user_id = u.id)
+       GROUP BY u.id
+       ORDER BY em_aberto DESC, u.nome`;
+
+    return linhas.map((l) => {
+      const menor = ehMenorDeIdade(l.data_nascimento, l.idade);
+      const telefone = menor ? l.responsavel_telefone : l.telefone;
+      const primeiro = (nome: string | null) => (nome ?? "").trim().split(/\s+/)[0] || "";
+      return {
+        aluno_id: l.aluno_id,
+        nome: l.nome,
+        usuario: l.usuario,
+        financial_status: l.financial_status,
+        em_aberto: l.em_aberto,
+        total_aberto_centavos: l.total_aberto_centavos,
+        competencia_mais_antiga: l.competencia_mais_antiga,
+        vencimento_mais_antigo: l.vencimento_mais_antigo,
+        valor_mais_antigo_centavos: l.valor_mais_antigo_centavos,
+        conta_teste: Boolean(l.conta_teste),
+        avisos_piloto: Boolean(l.avisos_piloto),
+        whatsapp:
+          l.aceita_whatsapp && telefone
+            ? {
+                telefone,
+                saudacao: (menor ? primeiro(l.responsavel_nome) : "") || primeiro(l.nome),
+                aluno: menor ? l.nome : null,
+              }
+            : null,
+      };
+    });
+  } catch (erro) {
+    // Migração 014 (ou 011) ainda não rodou: devolve o panorama básico.
+    if (!(erro instanceof Error && /column .* does not exist/i.test(erro.message))) throw erro;
+    const linhas = await sql`
+      SELECT u.id            AS aluno_id,
+             u.nome,
+             u.usuario,
+             u.financial_status,
+             count(m.id) FILTER (WHERE m.status IN ('pending', 'aberta'))::int AS em_aberto,
+             COALESCE(sum(m.valor_centavos) FILTER (WHERE m.status IN ('pending', 'aberta')), 0)::int
+               AS total_aberto_centavos,
+             min(m.competencia) FILTER (WHERE m.status IN ('pending', 'aberta'))
+               AS competencia_mais_antiga,
+             min(m.vencimento::text) FILTER (WHERE m.status IN ('pending', 'aberta'))
+               AS vencimento_mais_antigo
+        FROM users u
+        LEFT JOIN mensalidades m ON m.aluno_id = u.id
+       WHERE u.ativo = true
+         AND EXISTS (SELECT 1 FROM alunos_perfil ap WHERE ap.user_id = u.id)
+       GROUP BY u.id, u.nome, u.usuario, u.financial_status
+       ORDER BY em_aberto DESC, u.nome`;
+    return linhas.map((l) => ({
+      ...(l as Omit<LinhaSituacaoFinanceira, "conta_teste" | "avisos_piloto" | "whatsapp" | "valor_mais_antigo_centavos">),
+      valor_mais_antigo_centavos: null,
+      conta_teste: false,
+      avisos_piloto: false,
+      whatsapp: null,
+    }));
+  }
 }
 
 // ----------------------------------------------------------- idempotência

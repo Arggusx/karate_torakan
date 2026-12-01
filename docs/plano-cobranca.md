@@ -1,10 +1,95 @@
 # Plano: avisos de cobrança, multa/juros e desconto de pontualidade
 
-> **Status: só o plano, nada foi implementado.** Nenhum código, migração ou
-> dado do banco foi alterado. A implementação começa só depois de três coisas:
-> (a) o advogado confirmar as regras e os valores de multa, juros e desconto,
-> (b) o número novo de WhatsApp (ou a decisão de usar o modo coexistência),
-> (c) a configuração do Resend e do DNS.
+> **Status em 01/12/2026: o piloto dos avisos está implementado** (ver §P
+> logo abaixo). Multa, juros e desconto continuam **desligados**, à espera do
+> advogado: as seções 1, 3 e 4 seguem como plano.
+
+---
+
+## P. Piloto implementado (01/12/2026)
+
+Decisões do dono do projeto: piloto só com ele por 1–2 meses, usando uma
+**conta de aluno de teste** com baixa manual; depois, alunos já matriculados,
+um a um. Sem multa, juros ou desconto. Canais: e-mail, aviso no portal, push
+do navegador e o botão "Avisar no WhatsApp"; o WhatsApp automático fica
+pronto, mas desligado.
+
+### Quem recebe: `AVISOS_MODO` + `users.avisos_piloto`
+- `AVISOS_MODO` (env): `desligado` (padrão, também quando falta), `piloto` ou
+  `todos`. Vale para todos os canais, inclusive o aviso no portal e o alerta
+  D+10 para a equipe.
+- No modo `piloto`, só recebe quem tem `users.avisos_piloto = true`. O admin
+  marca e desmarca no painel financeiro → "Mensalidades" do aluno → "Avisos e
+  testes (só admin)". **Por que coluna e não lista no env:** mudar env na
+  Vercel só vale depois de um redeploy, e o piloto vai crescer aluno a aluno.
+  A env fica como chave geral (`desligado` corta tudo).
+- Professor e admin só recebem o alerta D+10 se também estiverem no piloto. O
+  admin não tem a caixa na tela (ela fica na lista de alunos); para marcar a
+  própria conta: `UPDATE users SET avisos_piloto = true WHERE usuario = '<seu usuário>';`
+
+### Conta de teste: `users.conta_teste`
+- Continua recebendo mensalidade (cron do dia 1º) e aceitando baixa manual,
+  mas fica **fora dos totais** em `/api/financeiro/overview` e no painel
+  (contadores "com pendência" e "em aberto", filtro de atraso). Aparece na
+  lista com a etiqueta "Teste · fora dos totais", para a equipe poder dar
+  baixa nela.
+- Marcada pelo admin na mesma caixa "Avisos e testes".
+
+### O que foi feito (arquivos)
+| Peça | Onde |
+|---|---|
+| Migração | `db/migrations/014_avisos_cobranca.sql`: `conta_teste`, `avisos_piloto`, `aceita_email_lembretes`, tabelas `avisos_cobranca` e `push_inscricoes` |
+| Regras e envio | `src/server/avisos/{config,canais,cobranca}.ts` |
+| Textos (todos os canais) | `src/lib/avisos/textos.ts` (sem multa/juros) |
+| Datas no fuso de Alagoas | `src/lib/datas.ts` |
+| Cron diário 9h | `src/app/api/crons/payment-reminders/route.ts` + `vercel.json` (`0 12 * * *`) |
+| Aviso no portal | `GET /api/conta/mensalidade` + `src/components/portal/AvisoMensalidade.tsx` (com "Pagar agora" no mês certo) |
+| Minha conta | `src/components/portal/AvisosConta.tsx`: lembretes por e-mail e "Ligar notificações"; `GET/PATCH /api/conta/avisos`, `POST/DELETE /api/conta/push`, `public/sw.js` |
+| Descadastro por link | `GET/POST /api/avisos/descadastrar` (HMAC com SESSION_SECRET; o GET só mostra um botão) |
+| Painel financeiro | `FinanceiroPanel.tsx`: situação "Atrasado há N dias", filtro "Só em atraso", "Avisar no WhatsApp" (wa.me, só com aceite e, no piloto, só para quem está nele), etiquetas e caixas do admin; `PATCH /api/academia/usuarios/:id/avisos` |
+| WhatsApp automático (fase 3) | `enviarWhatsapp` em `canais.ts`, desligado por `WHATSAPP_ATIVO`; passo a passo em `docs/whatsapp-cloud-api.md` |
+| Auditoria | ações `conta.avisos` e `usuario.avisos` |
+
+### Regras do cron
+- Janelas: `d_menos_3` (faltam 1–3 dias), `vencimento` (dia 0–2), `d_mais_3`
+  (3–9), `d_mais_10` (10+; também alerta o professor da turma e o admin).
+  Janela em vez de dia exato: um dia sem cron não faz o aviso sumir.
+- Um aviso por aluno por dia, disparado pela mensalidade **mais recente** em
+  aberto (cada mês tem a sua sequência), citando o total em aberto.
+- Trava: `INSERT … ON CONFLICT` em `avisos_cobranca` antes de enviar; falha
+  pode ser tentada de novo até 3 vezes. O status da mensalidade é conferido de
+  novo logo antes de cada envio: **paga = para**.
+- Menor de idade: e-mail para `responsavel_email` (ou o da conta), saudação
+  com o nome do responsável, WhatsApp para `responsavel_telefone`.
+- Sem `RESEND_API_KEY` (dev, preview) o e-mail é **simulado** (vai para o log
+  e fica `simulado` na tabela). `?simular=1` lista o que seria enviado sem
+  gravar nada; `?hoje=AAAA-MM-DD` finge a data.
+
+### Testado
+- Checagem de tipos (`tsc --noEmit`) e `next build`: ok.
+- Regras puras (janelas, fuso, textos, wa.me): 5 casos ok.
+- No banco de desenvolvimento (Neon `br-shiny-mountain-acint45t`): migração
+  014 aplicada; consulta do cron e do painel; trava contra repetição
+  (reserva, bloqueio, nova tentativa depois de falha, limite de 3).
+- **Não testado ainda:** o app rodando contra o banco de desenvolvimento
+  (tela, push real, envio pelo Resend), porque a conexão local ao banco foi
+  bloqueada pela política de permissões desta sessão.
+
+### O que configurar (produção)
+1. Rodar `db/migrations/014_avisos_cobranca.sql` no banco de produção.
+2. Vercel → Environment Variables (Production):
+   `AVISOS_MODO=piloto`, `AVISOS_EMAIL_FROM="Torakan Dojo <avisos@torakandojo.com>"`,
+   `AVISOS_EMAIL_REPLY_TO=<e-mail de contato>`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY` (Sensitive), `VAPID_SUBJECT=mailto:avisos@torakandojo.com`.
+   As chaves VAPID: `npx web-push generate-vapid-keys`. `RESEND_API_KEY` já
+   existe.
+3. Redeploy. No painel financeiro (admin), na conta de aluno de teste:
+   marcar "No piloto" e "Conta de teste". Na conta de teste, em Minha conta:
+   e-mail e "Ligar notificações".
+4. Testar sem esperar: `POST /api/crons/payment-reminders?simular=1&hoje=AAAA-MM-DD`
+   com `Authorization: Bearer <CRON_SECRET>`.
+
+---
 
 Data do plano: 26/11/2026 · Base: `main` em `1e87c43`.
 
@@ -100,7 +185,11 @@ devolve o mês seguinte. O cálculo de atraso precisa da data local.
 
 ---
 
-## 2. Banco: migração `db/migrations/011_avisos_e_encargos.sql`
+## 2. Banco: migração de encargos (número a definir)
+
+> O número 011 foi usado pelo contato do responsável e o piloto ficou com a
+> 014 (que já criou `avisos_cobranca` e `push_inscricoes`). Os campos de
+> multa, juros e desconto entram numa migração futura, quando o advogado responder.
 
 Aditiva e idempotente, no mesmo estilo das anteriores. **Aplicar primeiro num
 branch do Neon** (ver §9) e só depois em produção, junto com você.
