@@ -41,7 +41,7 @@ const TURMAS = [
 ];
 
 const INCLUSO = [
-  "Turmas de no máximo 20 alunos",
+  "Três aulas por semana",
   "Equipe de faixas pretas",
   "Primeira semana grátis",
 ];

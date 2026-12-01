@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { FooterLanding } from "@/components/layout/FooterLanding";
 import { HeaderLanding } from "@/components/layout/HeaderLanding";
-import { MENSALIDADE } from "@/lib/precos";
+import { DIA_VENCIMENTO, MATRICULA, MENSALIDADE } from "@/lib/precos";
 import { listarTurmas } from "@/server/usuarios";
 import "../landing.css";
 
 export const metadata: Metadata = {
   title: "Planos e matrícula",
   description:
-    "Mensalidade de R$ 70, sem taxa de matrícula e sem fidelidade. Primeira semana de aulas grátis na Academia Tigre de Karatê.",
+    "Mensalidade de R$ 70, vencimento todo dia 10 e sem fidelidade. Primeira semana de aulas grátis na Academia Tigre de Karatê.",
   alternates: { canonical: "/planos" },
 };
 
@@ -22,24 +22,31 @@ export const revalidate = 300;
 */
 const INCLUSO = [
   "Três aulas por semana",
-  "Exames de graduação sem custo extra",
-  "Turmas de no máximo 20 alunos",
   "Frequência e progresso no portal do aluno",
-  "Sem taxa de matrícula",
+  "Vencimento todo dia 10",
   "Sem fidelidade: para sair, é só avisar",
+];
+
+/* Custos à parte, ditos logo abaixo do que está incluso. */
+const AVULSOS = [
+  `Matrícula de ${MATRICULA}, paga uma vez`,
+  "Exame de graduação cobrado à parte: o valor depende da faixa e da banca",
 ];
 
 const PASSOS = [
   { titulo: "Agende a semana grátis", texto: "Fale com a academia e escolha o dia." },
   { titulo: "Treine uma semana", texto: "Três aulas na turma da sua idade." },
-  { titulo: "Faça a matrícula", texto: "A primeira mensalidade vence no mês seguinte." },
+  {
+    titulo: "Faça a matrícula",
+    texto: `A primeira mensalidade vence no dia ${DIA_VENCIMENTO} do mês seguinte.`,
+  },
 ];
 
 /* O que o sistema aceita hoje: PIX e cartão pelo portal, e o pagamento em mãos. */
-const PAGAMENTOS = [
-  { nome: "PIX", texto: "QR Code no portal, baixa automática." },
-  { nome: "Cartão de crédito", texto: "Checkout seguro pelo portal." },
-  { nome: "Em mãos", texto: "PIX ou dinheiro ao professor." },
+const PAGAMENTOS: { nome: string; texto: string; icone: "pix" | "cartao" | "dinheiro" }[] = [
+  { nome: "PIX", texto: "QR Code no portal, baixa automática.", icone: "pix" },
+  { nome: "Cartão de crédito", texto: "Checkout seguro pelo portal.", icone: "cartao" },
+  { nome: "Em mãos", texto: "PIX ou dinheiro ao professor.", icone: "dinheiro" },
 ];
 
 export default async function PlanosPage() {
@@ -69,6 +76,11 @@ export default async function PlanosPage() {
                 </li>
               ))}
             </ul>
+            <ul className="mt-5 space-y-1.5 border-t border-line pt-5 text-sm text-muted">
+              {AVULSOS.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
           </div>
 
           {/* Cartão invertido com o carimbo 虎, o mesmo da landing. */}
@@ -85,8 +97,9 @@ export default async function PlanosPage() {
               <span className="text-[24px]">/mês</span>
             </p>
             <p className="mt-4 text-sm leading-relaxed text-canvas/75">
-              Você só paga depois de treinar a semana grátis. A primeira
-              mensalidade vence no mês seguinte à matrícula.
+              Você só paga depois de treinar a semana grátis. As mensalidades
+              vencem todo dia {DIA_VENCIMENTO}; a primeira, no dia{" "}
+              {DIA_VENCIMENTO} do mês seguinte à matrícula.
             </p>
             <a href="#comecar" className="landing-botao mt-7 bg-canvas text-fg hover:bg-elevated">
               Agendar a semana grátis
@@ -120,9 +133,12 @@ export default async function PlanosPage() {
             <p className="landing-rotulo mb-5">Pagamento</p>
             <ul className="space-y-4">
               {PAGAMENTOS.map((forma) => (
-                <li key={forma.nome}>
-                  <span className="block font-bold">{forma.nome}</span>
-                  <span className="text-sm text-muted">{forma.texto}</span>
+                <li key={forma.nome} className="grid grid-cols-[36px_1fr] gap-3">
+                  <IconePagamento tipo={forma.icone} />
+                  <span>
+                    <span className="block font-bold">{forma.nome}</span>
+                    <span className="text-sm text-muted">{forma.texto}</span>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -152,6 +168,46 @@ export default async function PlanosPage() {
 
       <FooterLanding />
     </div>
+  );
+}
+
+/**
+ * Ícones das formas de pagamento, desenhados aqui em traço simples: o
+ * losango do PIX, um cartão e uma cédula. Sem logos de bandeiras.
+ */
+function IconePagamento({ tipo }: { tipo: "pix" | "cartao" | "dinheiro" }) {
+  const comum = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+    className: "h-7 w-7 text-accent",
+  };
+  if (tipo === "pix") {
+    return (
+      <svg {...comum}>
+        <path d="M12 2.5 21.5 12 12 21.5 2.5 12Z" />
+        <path d="M7.5 12 12 7.5 16.5 12 12 16.5Z" />
+      </svg>
+    );
+  }
+  if (tipo === "cartao") {
+    return (
+      <svg {...comum}>
+        <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+        <path d="M2.5 9.5h19M6 15h4" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...comum}>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.6" />
+      <path d="M6 9.5v5M18 9.5v5" />
+    </svg>
   );
 }
 
