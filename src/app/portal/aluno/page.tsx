@@ -122,7 +122,15 @@ function ConteudoAluno() {
         ) : aba === "provas" ? (
           <ProvaPanel />
         ) : aba === "curriculo" ? (
-          <AnaliseCurricular />
+          <AnaliseCurricular
+            aluno={{
+              nome: aluno.nome,
+              faixa: aluno.faixa,
+              corFaixa: aluno.corFaixa,
+              avatarUrl: aluno.avatarUrl,
+              iniciais: aluno.foto,
+            }}
+          />
         ) : (
           <MinhaConta iniciais={aluno.foto} />
         )}
