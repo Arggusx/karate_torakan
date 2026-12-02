@@ -44,7 +44,15 @@ export default function PrivacidadePage() {
           titulo: "Quais dados coletamos",
           conteudo: (
             <>
-              <p>O site público e o portal de estudos podem ser usados sem conta e sem cadastro. No portal da academia, guardamos:</p>
+              <p>
+                O site público e o portal de estudos podem ser usados sem conta e sem cadastro. Quem pede a
+                semana grátis na página “Agendar a semana grátis” informa nome, data de nascimento,
+                WhatsApp, e-mail (opcional), turma, dia preferido e, para menores, o nome e o parentesco do
+                responsável — que é quem preenche. Esses dados servem só para combinar a semana grátis e,
+                se a pessoa decidir ficar, para a matrícula; o pedido que não vira matrícula é apagado em
+                até 6 meses.
+              </p>
+              <p>No portal da academia, guardamos:</p>
               <ul>
                 <li>
                   <strong>Cadastro</strong>, feito pela equipe da academia: nome, nome de usuário, e-mail,

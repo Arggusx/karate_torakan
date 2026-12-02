@@ -348,7 +348,7 @@ export function acharTecnica(nome: string): Tecnica | undefined {
  * servidor (VALOR_MENSALIDADE_CENTAVOS): env sem prefixo NEXT_PUBLIC_ não é
  * injetada no bundle do cliente, então ler env aqui daria sempre o fallback.
  */
-export const MENSALIDADE_PADRAO_CENTAVOS = 5000;
+export const MENSALIDADE_PADRAO_CENTAVOS = 6990;
 
 // ------------------------------------------------- critérios para o exame
 

@@ -24,7 +24,7 @@ export const CONTROLADOR: { nome: string; documento?: string } | null = {
 };
 export const ENCARREGADO: string | null = "Douglas Moreira Timoteo";
 
-export const ATUALIZADO_EM = "27 de novembro de 2026";
+export const ATUALIZADO_EM = "1º de dezembro de 2026";
 
 export interface SecaoLegal {
   id: string;

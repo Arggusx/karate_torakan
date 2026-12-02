@@ -49,7 +49,7 @@ export function HeaderLanding() {
         <div className="ml-auto flex items-center gap-2 sm:gap-3 md:ml-0">
           <ThemeToggle />
           <a
-            href={noSite("/#contato")}
+            href={noSite("/comecar")}
             className="landing-botao landing-botao-tinta !px-4 !py-3 text-sm sm:!px-5"
           >
             Semana grátis
