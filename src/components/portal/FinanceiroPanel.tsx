@@ -436,6 +436,7 @@ function MensalidadesDoAluno({
 
   const [testando, setTestando] = useState(false);
   const [resultadoTeste, setResultadoTeste] = useState<Record<string, string> | null>(null);
+  const [destinoTeste, setDestinoTeste] = useState<string | null>(null);
 
   async function enviarTeste() {
     setTestando(true);
@@ -450,6 +451,7 @@ function MensalidadesDoAluno({
         return;
       }
       setResultadoTeste(dados.resultados);
+      setDestinoTeste(dados.para ?? null);
     } catch {
       toast("Falha de conexão.", "erro");
     } finally {
@@ -635,7 +637,7 @@ function MensalidadesDoAluno({
               {testando ? "Enviando…" : "Enviar aviso de teste"}
             </Button>
             <p className="mt-1 text-2xs text-subtle">
-              Manda agora um aviso de teste por e-mail e notificação, para conferir se chega. Não conta como aviso de mensalidade.
+              Manda agora um aviso de teste por e-mail e notificação, para conferir se chega. O e-mail vai para a conta Google vinculada ou, sem ela, para o cadastrado. Não conta como aviso de mensalidade.
             </p>
             {resultadoTeste ? (
               <ul className="mt-2 space-y-0.5 text-2xs">
@@ -647,6 +649,9 @@ function MensalidadesDoAluno({
                     <span className={status === "enviado" ? "text-status-ok" : "text-status-bad"}>
                       {status}
                     </span>
+                    {canal === "email" && destinoTeste ? (
+                      <span className="text-subtle"> (para {destinoTeste})</span>
+                    ) : null}
                   </li>
                 ))}
               </ul>

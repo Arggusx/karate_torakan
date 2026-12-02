@@ -54,6 +54,7 @@ interface LinhaAberta {
   valor_centavos: number;
   nome: string;
   email: string | null;
+  google_email: string | null;
   data_nascimento: string | null;
   idade: number | null;
   telefone: string | null;
@@ -71,7 +72,7 @@ async function mensalidadesEmAberto(hoje: string): Promise<LinhaAberta[]> {
   return (await sql`
     SELECT m.id AS mensalidade_id, m.aluno_id, m.competencia::text AS competencia,
            m.vencimento::text AS vencimento, m.valor_centavos,
-           u.nome, u.email, u.data_nascimento::text AS data_nascimento, u.idade,
+           u.nome, u.email, u.google_email, u.data_nascimento::text AS data_nascimento, u.idade,
            u.telefone, u.aceita_whatsapp, u.aceita_email_lembretes, u.avisos_piloto,
            u.responsavel_nome, u.responsavel_telefone, u.responsavel_email,
            t.professor_id
@@ -87,7 +88,18 @@ async function mensalidadesEmAberto(hoje: string): Promise<LinhaAberta[]> {
      ORDER BY m.aluno_id, m.vencimento`) as LinhaAberta[];
 }
 
-/** Para quem vão os avisos do aluno: ele mesmo ou, se menor, o responsável. */
+/**
+ * E-mail de uma conta para os avisos: o da conta Google vinculada (é o que a
+ * pessoa usa de verdade) e, sem Google, o cadastrado.
+ */
+export function emailDaConta(conta: { google_email?: string | null; email: string | null }) {
+  return conta.google_email?.trim() || conta.email?.trim() || null;
+}
+
+/**
+ * Para quem vão os avisos do aluno: ele mesmo ou, se menor, o responsável
+ * (o e-mail do responsável vem primeiro; sem ele, o da conta do aluno).
+ */
 function destinoDoAluno(l: LinhaAberta) {
   const menor = ehMenorDeIdade(l.data_nascimento, l.idade);
   const primeiro = (nome: string | null) => (nome ?? "").trim().split(/\s+/)[0] || null;
@@ -95,7 +107,7 @@ function destinoDoAluno(l: LinhaAberta) {
     menor,
     saudacao: (menor ? primeiro(l.responsavel_nome) : null) ?? primeiro(l.nome) ?? "",
     aluno: menor ? l.nome : null,
-    email: menor ? (l.responsavel_email ?? l.email) : l.email,
+    email: menor ? (l.responsavel_email?.trim() || emailDaConta(l)) : emailDaConta(l),
     whatsapp: l.aceita_whatsapp ? (menor ? l.responsavel_telefone : l.telefone) : null,
   };
 }
@@ -353,13 +365,14 @@ async function alertarEquipe(
   relatorio: ItemRelatorio[],
 ) {
   const equipe = (await sql`
-    SELECT id, nome, email, avisos_piloto, aceita_email_lembretes
+    SELECT id, nome, email, google_email, avisos_piloto, aceita_email_lembretes
       FROM users
      WHERE ativo = true
        AND (role = 'admin' OR id = ${l.professor_id ?? -1})`) as {
     id: number;
     nome: string;
     email: string | null;
+    google_email: string | null;
     avisos_piloto: boolean | null;
     aceita_email_lembretes: boolean | null;
   }[];
@@ -384,13 +397,14 @@ async function alertarEquipe(
       relatorio.push({ ...base(comum, "push"), status: `simulação: "${texto.titulo}"` });
       continue;
     }
-    if (pessoa.email) {
+    const emailPessoa = emailDaConta(pessoa);
+    if (emailPessoa) {
       await enviarPorCanal(
         "email",
         {
           ...comum,
           executar: () =>
-            enviarEmail(pessoa.email!, texto, {
+            enviarEmail(emailPessoa, texto, {
               chaveIdempotencia: `aviso-${l.mensalidade_id}-d10-equipe-${pessoa.id}`,
             }),
         },
