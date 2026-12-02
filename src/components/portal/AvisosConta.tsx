@@ -151,7 +151,7 @@ export function AvisosConta() {
         <span>
           Receber lembretes por e-mail
           <span className="block text-2xs text-subtle">
-            Vão para o e-mail da conta (ou do responsável, se o aluno for menor).
+            Vão para o e-mail da conta Google vinculada ou, sem ela, para o e-mail cadastrado (ou para o do responsável, se o aluno for menor).
           </span>
         </span>
       </label>

@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { SemPermissao, exigirPerfil } from "@/server/sessao";
 import { registrarAuditoria } from "@/server/auditoria";
 import { ehMenorDeIdade } from "@/server/contato";
+import { emailDaConta } from "@/server/avisos/cobranca";
 import { enviarEmail, enviarPush, enviarWhatsapp, type Resultado } from "@/server/avisos/canais";
 import type { TextoAviso } from "@/lib/avisos/textos";
 
@@ -31,7 +32,7 @@ export async function POST(
   try {
     const admin = await exigirPerfil(["admin"]);
     const conta = (await sql`
-      SELECT id, nome, email, data_nascimento::text AS data_nascimento, idade,
+      SELECT id, nome, email, google_email, data_nascimento::text AS data_nascimento, idade,
              telefone, aceita_whatsapp, responsavel_nome, responsavel_email,
              responsavel_telefone
         FROM users
@@ -41,6 +42,7 @@ export async function POST(
           id: number;
           nome: string;
           email: string | null;
+          google_email: string | null;
           data_nascimento: string | null;
           idade: number | null;
           telefone: string | null;
@@ -57,7 +59,10 @@ export async function POST(
     const menor = ehMenorDeIdade(conta.data_nascimento, conta.idade);
     const primeiro = (nome: string | null) => (nome ?? "").trim().split(/\s+/)[0] || "";
     const saudacao = (menor ? primeiro(conta.responsavel_nome) : "") || primeiro(conta.nome);
-    const email = menor ? (conta.responsavel_email ?? conta.email) : conta.email;
+    // Mesma regra do aviso de verdade: Google vinculado primeiro, depois o cadastrado.
+    const email = menor
+      ? conta.responsavel_email?.trim() || emailDaConta(conta)
+      : emailDaConta(conta);
     const whatsapp = conta.aceita_whatsapp
       ? menor
         ? conta.responsavel_telefone
@@ -103,7 +108,7 @@ export async function POST(
       detalhes: resultados,
     });
 
-    return NextResponse.json({ ok: true, resultados });
+    return NextResponse.json({ ok: true, resultados, para: email ? mascarar(email) : null });
   } catch (erro) {
     if (erro instanceof SemPermissao) {
       return NextResponse.json({ erro: erro.message }, { status: erro.status });
@@ -111,4 +116,10 @@ export async function POST(
     console.error("[usuarios/avisos/teste]", erro);
     return NextResponse.json({ erro: "Falha ao enviar o teste." }, { status: 500 });
   }
+}
+
+/** "dou***@gmail.com": mostra para onde foi sem expor o endereço inteiro. */
+function mascarar(email: string) {
+  const [nome, dominio] = email.split("@");
+  return `${nome.slice(0, 3)}***@${dominio ?? ""}`;
 }
