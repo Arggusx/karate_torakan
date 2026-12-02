@@ -66,3 +66,17 @@ O mínimo de aulas vem de `aulasExigidas()`: meses exigidos × 4,345 semanas ×
 `presencas` guarda também as faltas (`presente = false`), não só as presenças —
 sem o denominador não há como calcular frequência. Uma linha em `aulas` por
 turma e data, garantida pelo índice único `aulas_turma_data_idx`.
+
+## 015 — Avisos de mensalidade (piloto)
+
+- `users.conta_teste`: conta de teste. Recebe mensalidade e aceita baixa, mas
+  fica fora dos totais do financeiro (`/api/financeiro/overview` e painel).
+- `users.avisos_piloto`: com `AVISOS_MODO=piloto`, só estas contas recebem
+  avisos (e-mail, push, WhatsApp, aviso no portal). O admin marca no painel.
+- `users.aceita_email_lembretes`: lembretes por e-mail (padrão ligado).
+- `avisos_cobranca`: um registro por aviso (mensalidade × tipo × canal ×
+  destinatário); a chave única impede repetir.
+- `push_inscricoes`: aparelhos com notificações ligadas.
+- A tabela antiga `notificacoes` (criada à mão, vazia) não é usada.
+
+Detalhes em `docs/plano-cobranca.md` §P.

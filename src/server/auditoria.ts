@@ -21,6 +21,8 @@ export type AcaoAuditoria =
   | "conta.senha"
   | "conta.usuario"
   | "conta.contato"
+  | "conta.avisos"
+  | "usuario.avisos"
   | "conta.google.vincular"
   | "conta.google.desvincular"
   | "aluno.criar"
