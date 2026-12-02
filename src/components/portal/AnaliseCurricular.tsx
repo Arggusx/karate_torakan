@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { Expandir } from "@/components/ui/Expandir";
+import { useToast } from "@/components/ui/Toast";
+import { baixarArquivo, gerarCartaoCurriculo, type PeriodoCartao } from "@/lib/cartaoCurriculo";
 import { getGraduacoes } from "@/services/dataService";
 import { cn } from "@/lib/cn";
 
@@ -35,7 +38,14 @@ type Situacao = "concluida" | "atual" | "futura";
  * exame prático é no tatame e não passa pelo sistema — a tela diz isso em vez
  * de inventar uma nota.
  */
-export function AnaliseCurricular() {
+export function AnaliseCurricular({
+  aluno,
+}: {
+  /** Quem aparece no cartão baixado. */
+  aluno: { nome: string; faixa: string; corFaixa: string; avatarUrl: string | null; iniciais: string };
+}) {
+  const toast = useToast();
+  const [gerando, setGerando] = useState(false);
   const [dados, setDados] = useState<Curriculo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [provas, setProvas] = useState<ProvaFeita[]>([]);
@@ -78,6 +88,65 @@ export function AnaliseCurricular() {
     return mapa;
   }, [dados]);
 
+  const periodos = useMemo<(PeriodoCartao & { id: string; ordem: number })[]>(
+    () =>
+      GRADUACOES.map((grad, indice) => {
+        const situacao: Situacao =
+          indiceAtual === -1
+            ? "futura"
+            : indice < indiceAtual
+              ? "concluida"
+              : indice === indiceAtual
+                ? "atual"
+                : "futura";
+        const feitos = concluidosPorFaixa.get(normalizar(grad.faixa)) ?? new Set<string>();
+        const itens = [
+          ...grad.kihonExigido.map((item) => ({ tipo: "Kihon", item })),
+          ...grad.katasExigidos.map((item) => ({ tipo: "Kata", item })),
+        ].map((p) => ({ ...p, feito: feitos.has(normalizar(p.item)) }));
+        const prova = melhorProva(provas, grad.faixa);
+        return {
+          id: grad.id,
+          ordem: indice + 1,
+          faixa: grad.faixa,
+          jp: grad.jp,
+          grau: grad.grau,
+          cor: grad.cor,
+          situacao,
+          itens,
+          feitos: itens.filter((i) => i.feito).length,
+          total: itens.length,
+          prova: prova
+            ? { acertos: prova.acertos, total: prova.total, aprovado: prova.aprovado }
+            : undefined,
+        };
+      }),
+    [indiceAtual, concluidosPorFaixa, provas],
+  );
+
+  async function baixar() {
+    setGerando(true);
+    try {
+      const atual = periodos.find((p) => p.situacao === "atual");
+      const blob = await gerarCartaoCurriculo({
+        nome: aluno.nome,
+        faixaAtual: aluno.faixa,
+        corAtual: aluno.corFaixa,
+        kanjiAtual: atual?.jp ?? null,
+        iniciais: aluno.iniciais,
+        avatarUrl: aluno.avatarUrl,
+        periodos,
+      });
+      const primeiro = normalizar(aluno.nome).split(" ")[0] || "aluno";
+      baixarArquivo(blob, `analise-curricular-${primeiro}.png`);
+    } catch (falha) {
+      console.error("[analise-curricular/imagem]", falha);
+      toast("Não foi possível gerar a imagem.", "erro");
+    } finally {
+      setGerando(false);
+    }
+  }
+
   if (erro) {
     return (
       <div className="card px-4 py-6 text-center">
@@ -97,7 +166,12 @@ export function AnaliseCurricular() {
   return (
     <div className="space-y-4">
       <div className="card p-4">
-        <h2 className="heading-md">Sua trajetória, faixa a faixa</h2>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="heading-md">Sua trajetória, faixa a faixa</h2>
+          <Button size="sm" variant="secondary" onClick={baixar} disabled={gerando}>
+            {gerando ? "Gerando…" : "Baixar como imagem"}
+          </Button>
+        </div>
         <p className="mt-1 text-xs leading-relaxed text-muted">
           Como os períodos de uma faculdade, cada faixa reúne o kihon e os katas
           que você precisa treinar nela. Abra uma faixa para ver o programa e o
@@ -107,41 +181,20 @@ export function AnaliseCurricular() {
       </div>
 
       <ol className="space-y-2">
-        {GRADUACOES.map((grad, indice) => {
-          const situacao: Situacao =
-            indiceAtual === -1
-              ? "futura"
-              : indice < indiceAtual
-                ? "concluida"
-                : indice === indiceAtual
-                  ? "atual"
-                  : "futura";
-
-          const chave = normalizar(grad.faixa);
-          const feitos = concluidosPorFaixa.get(chave) ?? new Set<string>();
-          const programa = [
-            ...grad.kihonExigido.map((item) => ({ tipo: "Kihon", item })),
-            ...grad.katasExigidos.map((item) => ({ tipo: "Kata", item })),
-          ];
-          const totalFeitos = programa.filter((p) =>
-            feitos.has(normalizar(p.item)),
-          ).length;
-
-          return (
-            <li key={grad.id}>
-              <Periodo
-                grad={grad}
-                situacao={situacao}
-                ordem={indice + 1}
-                programa={programa}
-                feitos={feitos}
-                totalFeitos={totalFeitos}
-                total={programa.length}
-                prova={melhorProva(provas, grad.faixa)}
-              />
-            </li>
-          );
-        })}
+        {periodos.map((p) => (
+          <li key={p.id}>
+            <Periodo
+              grad={GRADUACOES[p.ordem - 1]}
+              situacao={p.situacao}
+              ordem={p.ordem}
+              programa={p.itens}
+              feitos={new Set(p.itens.filter((i) => i.feito).map((i) => normalizar(i.item)))}
+              totalFeitos={p.feitos}
+              total={p.total}
+              prova={melhorProva(provas, p.faixa)}
+            />
+          </li>
+        ))}
       </ol>
     </div>
   );

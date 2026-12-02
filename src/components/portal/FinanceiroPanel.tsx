@@ -433,6 +433,29 @@ function MensalidadesDoAluno({
     setMarcas({ avisosPiloto: dados.avisos_piloto, contaTeste: dados.conta_teste });
     onMudou();
   }
+
+  const [testando, setTestando] = useState(false);
+  const [resultadoTeste, setResultadoTeste] = useState<Record<string, string> | null>(null);
+
+  async function enviarTeste() {
+    setTestando(true);
+    setResultadoTeste(null);
+    try {
+      const resposta = await fetch(`/api/academia/usuarios/${aluno.aluno_id}/avisos/teste`, {
+        method: "POST",
+      });
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) {
+        toast(dados.erro ?? "Não foi possível enviar o teste.", "erro");
+        return;
+      }
+      setResultadoTeste(dados.resultados);
+    } catch {
+      toast("Falha de conexão.", "erro");
+    } finally {
+      setTestando(false);
+    }
+  }
   const [cobrancas, setCobrancas] = useState<Cobranca[] | null>(null);
   const [baixando, setBaixando] = useState<Cobranca | null>(null);
   const [forma, setForma] = useState(FORMAS[0].valor);
@@ -607,6 +630,28 @@ function MensalidadesDoAluno({
               </span>
             </span>
           </label>
+          <div className="border-t border-line pt-2">
+            <Button size="sm" variant="secondary" onClick={enviarTeste} disabled={testando}>
+              {testando ? "Enviando…" : "Enviar aviso de teste"}
+            </Button>
+            <p className="mt-1 text-2xs text-subtle">
+              Manda agora um aviso de teste por e-mail e notificação, para conferir se chega. Não conta como aviso de mensalidade.
+            </p>
+            {resultadoTeste ? (
+              <ul className="mt-2 space-y-0.5 text-2xs">
+                {Object.entries(resultadoTeste).map(([canal, status]) => (
+                  <li key={canal}>
+                    <span className="font-medium text-fg">
+                      {canal === "email" ? "E-mail" : canal === "push" ? "Notificação" : "WhatsApp"}:
+                    </span>{" "}
+                    <span className={status === "enviado" ? "text-status-ok" : "text-status-bad"}>
+                      {status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         </div>
       ) : null}
 

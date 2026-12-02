@@ -45,6 +45,16 @@ export function RodapePortal() {
           Sair
         </span>
       </button>
+      {/* O portal não tem rodapé: os links legais ficam aqui, discretos. */}
+      <p className="px-3 pt-2 text-2xs text-subtle [[data-trilho-aberto='0']_&]:hidden">
+        <Link href="/privacidade" className="hover:text-accent hover:underline">
+          Privacidade
+        </Link>
+        {" · "}
+        <Link href="/termos" className="hover:text-accent hover:underline">
+          Termos
+        </Link>
+      </p>
     </div>
   );
 }

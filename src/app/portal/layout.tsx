@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarcaTorakan } from "@/components/ui/MarcaTorakan";
-import { Footer } from "@/components/layout/Footer";
 import { SessaoHeader } from "@/components/portal/SessaoHeader";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { ButtonLink } from "@/components/ui/Button";
@@ -43,7 +42,6 @@ export default function PortalLayout({
       {/* Ver comentário em estudos/layout.tsx: o hero de cada página encosta
           no header, então o padding do topo sai daqui. */}
       <main id="conteudo" tabIndex={-1} className="flex-1 pb-8">{children}</main>
-      <Footer />
     </div>
   );
 }
