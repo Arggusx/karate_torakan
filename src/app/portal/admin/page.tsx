@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AlunosPanel } from "@/components/portal/AlunosPanel";
+import { BotaoEnviarNotificacao } from "@/components/portal/EnviarNotificacao";
 import { GuardaPortal } from "@/components/portal/GuardaPortal";
 import { MinhaConta } from "@/components/portal/MinhaConta";
 import { HeroPagina } from "@/components/layout/HeroPagina";
@@ -56,7 +57,12 @@ function ConteudoAdmin() {
         titulo="Administração do dojo"
         descricao="Turmas, chamada e mensalidades num só lugar, mais o cadastro de professores e alunos."
         imagem="/imagens/dojo.webp"
-        acao={<Badge tone="accent">Acesso total</Badge>}
+        acao={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="accent">Acesso total</Badge>
+            <BotaoEnviarNotificacao />
+          </div>
+        }
       />
 
       <div className="section space-y-4 py-6">

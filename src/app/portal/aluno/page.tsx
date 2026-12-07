@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnaliseCurricular } from "@/components/portal/AnaliseCurricular";
 import { AvisoMensalidade } from "@/components/portal/AvisoMensalidade";
+import { ComunicadosAluno } from "@/components/portal/ComunicadosAluno";
 import { CheckoutModal } from "@/components/portal/CheckoutModal";
 import { GuardaPortal } from "@/components/portal/GuardaPortal";
 import { HeroPagina } from "@/components/layout/HeroPagina";
@@ -65,6 +66,8 @@ function ConteudoAluno() {
   const [competenciaCheckout, setCompetenciaCheckout] = useState<string | undefined>();
   // Muda depois de um pagamento, para o aviso recarregar e sumir.
   const [versaoAviso, setVersaoAviso] = useState(0);
+  // Comunicado na fila (ou carregando): o popup de mensalidade espera.
+  const [comunicadosPendentes, setComunicadosPendentes] = useState(true);
 
   const aluno = alunos.find((item) => item.id === sessao?.id);
 
@@ -101,7 +104,9 @@ function ConteudoAluno() {
       />
 
       <div className="section space-y-4 py-6">
+        <ComunicadosAluno onPendentes={setComunicadosPendentes} />
         <AvisoMensalidade
+          aguardar={comunicadosPendentes}
           atualizar={versaoAviso}
           onPagar={(competencia) => {
             setCompetenciaCheckout(competencia);

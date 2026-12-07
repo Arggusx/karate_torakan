@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AlunosPanel } from "@/components/portal/AlunosPanel";
+import { BotaoEnviarNotificacao } from "@/components/portal/EnviarNotificacao";
 import { CadastroAlunoPanel } from "@/components/portal/CadastroAlunoPanel";
 import { GuardaPortal } from "@/components/portal/GuardaPortal";
 import { MinhaConta } from "@/components/portal/MinhaConta";
@@ -61,9 +62,10 @@ function ConteudoProfessor() {
         descricao="Turmas, plano de aulas, chamada, mensalidades, provas e cadastro de alunos."
         imagem="/imagens/dojo.webp"
         acao={
-          professor ? (
-            <Badge tone="accent">{professor.graduacao}</Badge>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {professor ? <Badge tone="accent">{professor.graduacao}</Badge> : null}
+            <BotaoEnviarNotificacao />
+          </div>
         }
       />
 
