@@ -64,6 +64,12 @@ export function configWhatsapp() {
     token,
     numeroId,
     modelo: process.env.WHATSAPP_TEMPLATE?.trim() || "hello_world",
+    /**
+     * Modelo para os comunicados de texto livre (envio manual). Precisa ser
+     * aprovado na Meta com duas variáveis: {{1}} título e {{2}} mensagem.
+     * Sem ele, os comunicados não vão por WhatsApp.
+     */
+    modeloComunicado: process.env.WHATSAPP_TEMPLATE_COMUNICADO?.trim() || null,
     idioma: process.env.WHATSAPP_TEMPLATE_IDIOMA?.trim() || "en_US",
     versaoApi: process.env.WHATSAPP_API_VERSION?.trim() || "v21.0",
   };

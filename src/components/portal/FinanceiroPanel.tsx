@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/Toast";
 import { diasEntre, hojeNaAcademia } from "@/lib/datas";
 import { noPortal } from "@/lib/enderecos";
 import { linkWhatsapp, textoWhatsappManual } from "@/lib/avisos/textos";
+import { EnviarNotificacao } from "@/components/portal/EnviarNotificacao";
 
 const POR_PAGINA = 10;
 
@@ -434,6 +435,7 @@ function MensalidadesDoAluno({
     onMudou();
   }
 
+  const [notificando, setNotificando] = useState(false);
   const [testando, setTestando] = useState(false);
   const [resultadoTeste, setResultadoTeste] = useState<Record<string, string> | null>(null);
   const [destinoTeste, setDestinoTeste] = useState<string | null>(null);
@@ -600,6 +602,23 @@ function MensalidadesDoAluno({
           })}
         </ul>
       )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-line p-3">
+        <Button size="sm" variant="secondary" onClick={() => setNotificando(true)}>
+          Enviar aviso
+        </Button>
+        <BotaoWhatsapp linha={aluno} />
+        <p className="w-full text-2xs text-subtle">
+          &quot;Enviar aviso&quot; manda agora por e-mail, notificação e popup no portal, com o
+          texto do lembrete{aluno.em_aberto > 0 ? "" : " (ou um aviso geral)"} que você pode editar.
+        </p>
+      </div>
+      <EnviarNotificacao
+        aberto={notificando}
+        onClose={() => setNotificando(false)}
+        alunoInicial={aluno.aluno_id}
+        modeloInicial={aluno.em_aberto > 0 ? "mensalidade" : "geral"}
+      />
 
       {ehAdmin ? (
         <div className="mt-4 space-y-2 rounded-md border border-line p-3">

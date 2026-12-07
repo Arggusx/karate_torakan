@@ -100,7 +100,21 @@ export function emailDaConta(conta: { google_email?: string | null; email: strin
  * Para quem vão os avisos do aluno: ele mesmo ou, se menor, o responsável
  * (o e-mail do responsável vem primeiro; sem ele, o da conta do aluno).
  */
-function destinoDoAluno(l: LinhaAberta) {
+export type ContatoDoAluno = Pick<
+  LinhaAberta,
+  | "nome"
+  | "email"
+  | "google_email"
+  | "data_nascimento"
+  | "idade"
+  | "telefone"
+  | "aceita_whatsapp"
+  | "responsavel_nome"
+  | "responsavel_telefone"
+  | "responsavel_email"
+>;
+
+export function destinoDoAluno(l: ContatoDoAluno) {
   const menor = ehMenorDeIdade(l.data_nascimento, l.idade);
   const primeiro = (nome: string | null) => (nome ?? "").trim().split(/\s+/)[0] || null;
   return {

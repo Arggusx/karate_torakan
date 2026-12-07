@@ -202,13 +202,45 @@ export async function enviarWhatsapp(
   telefone: string,
   variaveis: [string, string, string],
 ): Promise<Resultado> {
+  return enviarModeloWhatsapp(telefone, configWhatsapp().modelo, variaveis);
+}
+
+/**
+ * Comunicado de texto livre por WhatsApp, pelo modelo
+ * WHATSAPP_TEMPLATE_COMUNICADO ({{1}} título, {{2}} mensagem). A Meta não
+ * aceita quebra de linha nem texto longo numa variável: a mensagem vai numa
+ * linha só, cortada em 900 caracteres.
+ */
+export async function enviarComunicadoWhatsapp(
+  telefone: string,
+  titulo: string,
+  corpo: string,
+): Promise<Resultado> {
+  const config = configWhatsapp();
+  if (!config.ativo) return { status: "pulado", motivo: "WhatsApp desligado" };
+  if (!config.modeloComunicado) {
+    return { status: "pulado", motivo: "sem modelo de comunicado aprovado" };
+  }
+  const umaLinha = (texto: string, limite: number) =>
+    texto.replace(/\s*\n+\s*/g, " · ").replace(/\s{2,}/g, " ").trim().slice(0, limite);
+  return enviarModeloWhatsapp(telefone, config.modeloComunicado, [
+    umaLinha(titulo, 60),
+    umaLinha(corpo, 900),
+  ]);
+}
+
+async function enviarModeloWhatsapp(
+  telefone: string,
+  modelo: string,
+  variaveis: string[],
+): Promise<Resultado> {
   const config = configWhatsapp();
   if (!config.ativo) return { status: "pulado", motivo: "WhatsApp desligado" };
 
   const digitos = telefone.replace(/\D/g, "");
   const para = digitos.startsWith("55") && digitos.length > 11 ? digitos : `55${digitos}`;
   const componentes =
-    config.modelo === "hello_world"
+    modelo === "hello_world"
       ? undefined
       : [
           {
@@ -231,7 +263,7 @@ export async function enviarWhatsapp(
           to: para,
           type: "template",
           template: {
-            name: config.modelo,
+            name: modelo,
             language: { code: config.idioma },
             ...(componentes ? { components: componentes } : {}),
           },

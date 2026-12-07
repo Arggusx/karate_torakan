@@ -55,9 +55,12 @@ function marcarVisto(s: SituacaoMensalidade) {
 export function AvisoMensalidade({
   atualizar,
   onPagar,
+  aguardar = false,
 }: {
   atualizar: number;
   onPagar: (competencia: string) => void;
+  /** Outro popup (comunicado) está na frente: este espera ele fechar. */
+  aguardar?: boolean;
 }) {
   const [situacao, setSituacao] = useState<SituacaoMensalidade | null>(null);
   const [aberto, setAberto] = useState(false);
@@ -111,7 +114,7 @@ export function AvisoMensalidade({
         : "Mensalidade a vencer";
 
   return (
-    <Modal open={aberto} onClose={fechar} titulo={titulo}>
+    <Modal open={aberto && !aguardar} onClose={fechar} titulo={titulo}>
       <div
         className={`rounded-lg border px-4 py-3 ${
           atrasada
